@@ -38,6 +38,18 @@ button:not(:disabled):active { transform: scale(0.96); }
 select { -webkit-tap-highlight-color: transparent; }
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-thumb { background: ${C.border}; border-radius: 4px; }
+.desk-aside, .desk-only { display: none; }
+@media (min-width: 1024px) {
+  .desk-shell { max-width: 72rem !important; padding: 2.5rem 2rem 3rem !important; display: flex; gap: 2.5rem; align-items: flex-start; }
+  .desk-aside { display: block; width: 13.5rem; flex-shrink: 0; position: sticky; top: 2.5rem; }
+  .desk-main { flex: 1; min-width: 0; }
+  .desk-only { display: block; }
+  .desk-hide { display: none !important; }
+  .desk-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+  .desk-cols > * { min-width: 0; }
+  .desk-cols > * > :first-child { margin-top: 0 !important; }
+  .desk-narrow { max-width: 42rem; }
+}
 `;
 
 const GAUGE_MAX = 140;
@@ -216,6 +228,24 @@ const TABS = [
 ];
 
 const STREAK_MILESTONES = [7, 14, 21, 30, 60, 90, 120, 180];
+
+function BrandMark({ size = 40 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true">
+      <defs>
+        <linearGradient id="brandmark-bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#5B9BD9" />
+          <stop offset="1" stopColor="#2E6DA8" />
+        </linearGradient>
+      </defs>
+      <rect width="512" height="512" rx="112" fill="url(#brandmark-bg)" />
+      <path d="M96 350 A160 160 0 0 1 416 350" fill="none" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="36" strokeLinecap="round" />
+      <path d="M96 350 A160 160 0 0 1 300 196" fill="none" stroke="#ffffff" strokeWidth="36" strokeLinecap="round" />
+      <line x1="256" y1="350" x2="340" y2="226" stroke="#ffffff" strokeWidth="22" strokeLinecap="round" />
+      <circle cx="256" cy="350" r="26" fill="#ffffff" />
+    </svg>
+  );
+}
 
 export default function Bisagra() {
   const [loaded, setLoaded] = useState(false);
@@ -647,13 +677,42 @@ export default function Bisagra() {
     <div style={{ background: C.paper, minHeight: "100vh", color: C.ink }} className="font-body">
       <style>{FONTS}</style>
 
-      <div className="max-w-md mx-auto px-4 pt-8 pb-28">
+      <div className="desk-shell max-w-md mx-auto px-4 pt-8 pb-28">
+        <aside className="desk-aside">
+          <div className="flex items-center gap-3 mb-8">
+            <BrandMark size={44} />
+            <div>
+              <p className="font-display font-extrabold text-xl leading-tight" style={{ color: C.ink }}>Bisagra</p>
+              <p className="text-xs mt-0.5" style={{ color: C.inkSoft }}>cada grado cuenta</p>
+            </div>
+          </div>
+          <nav className="flex flex-col gap-1" aria-label="Secciones">
+            {TABS.map((t) => {
+              const Icon = t.icon;
+              const active = activeTab === t.key;
+              return (
+                <button
+                  key={t.key}
+                  onClick={() => setActiveTab(t.key)}
+                  aria-current={active ? "page" : undefined}
+                  className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-left transition-colors duration-200"
+                  style={active ? { background: C.primaryLight, color: C.primaryDeep } : { background: "transparent", color: C.inkSoft }}
+                >
+                  <Icon size={18} />
+                  {t.label}
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+        <div className="desk-main">
         {/* ---------- Header ---------- */}
         <div className="flex items-start justify-between mb-1">
-          <div>
+          <div className="desk-hide">
             <h1 className="font-display font-extrabold text-3xl" style={{ color: C.ink }}>Bisagra</h1>
             <p className="text-sm mt-0.5" style={{ color: C.inkSoft }}>cada grado cuenta</p>
           </div>
+          <h2 className="desk-only font-display font-extrabold text-3xl" style={{ color: C.ink }}>{TABS[tabIndex].label}</h2>
           <div
             className="flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium"
             style={{ background: C.primaryLight, color: C.primaryDeep }}
@@ -700,7 +759,8 @@ export default function Bisagra() {
         {/* ---------- Tab content ---------- */}
         <div key={activeTab} className="tab-panel mt-5">
           {activeTab === "hoy" && (
-            <>
+            <div className="desk-cols">
+              <div>
               <div className="rounded-3xl p-5 mb-4" style={{ background: C.primaryLight, border: `1px solid ${C.border}` }}>
                 <div className="flex items-start gap-2">
                   <Quote size={16} color={C.primaryDeep} className="mt-0.5 shrink-0" />
@@ -763,7 +823,9 @@ export default function Bisagra() {
                   </div>
                 )}
               </div>
+              </div>
 
+              <div>
               <div className="rounded-3xl mt-4 p-5" style={{ background: C.card, border: `1px solid ${C.border}`, boxShadow: "0 1px 2px rgba(31,58,92,0.04), 0 6px 16px rgba(31,58,92,0.05)" }}>
                 <h2 className="font-display font-bold text-lg mb-3 flex items-center gap-2">
                   <Activity size={17} color={C.primaryDeep} /> Registro de hoy
@@ -868,11 +930,13 @@ export default function Bisagra() {
                   {saveState === "saving" ? "Guardando…" : saveState === "saved" ? "Guardado ✓" : "Guardar registro de hoy"}
                 </button>
               </div>
-            </>
+              </div>
+            </div>
           )}
 
           {activeTab === "fotos" && (
-            <>
+            <div className="desk-cols">
+              <div>
               <div className="rounded-3xl p-5" style={{ background: C.card, border: `1px solid ${C.border}`, boxShadow: "0 1px 2px rgba(31,58,92,0.04), 0 6px 16px rgba(31,58,92,0.05)" }}>
                 <h2 className="font-display font-bold text-lg mb-3 flex items-center gap-2">
                   <Camera size={17} color={C.primaryDeep} /> Foto de hoy
@@ -962,7 +1026,9 @@ export default function Bisagra() {
                   )}
                 </div>
               )}
+              </div>
 
+              <div>
               <div className="rounded-3xl mt-4 p-5" style={{ background: C.card, border: `1px solid ${C.border}`, boxShadow: "0 1px 2px rgba(31,58,92,0.04), 0 6px 16px rgba(31,58,92,0.05)" }}>
                 <h2 className="font-display font-bold text-lg mb-3 flex items-center gap-2">
                   <CalendarDays size={17} color={C.primaryDeep} /> Historial
@@ -992,11 +1058,13 @@ export default function Bisagra() {
                   </div>
                 )}
               </div>
-            </>
+              </div>
+            </div>
           )}
 
           {activeTab === "progreso" && (
-            <>
+            <div className="desk-cols">
+              <div>
               <div className="rounded-3xl p-5" style={{ background: C.card, border: `1px solid ${C.border}`, boxShadow: "0 1px 2px rgba(31,58,92,0.04), 0 6px 16px rgba(31,58,92,0.05)" }}>
                 <h2 className="font-display font-bold text-lg mb-1 flex items-center gap-2">
                   <TrendingUp size={17} color={C.primaryDeep} /> Progreso
@@ -1075,7 +1143,9 @@ export default function Bisagra() {
                   </p>
                 )}
               </div>
+              </div>
 
+              <div>
               <div className="rounded-3xl mt-4 p-5" style={{ background: C.card, border: `1px solid ${C.border}`, boxShadow: "0 1px 2px rgba(31,58,92,0.04), 0 6px 16px rgba(31,58,92,0.05)" }}>
                 <h2 className="font-display font-bold text-lg mb-3 flex items-center gap-2">
                   <CalendarDays size={17} color={C.primaryDeep} /> Historial de registros
@@ -1122,11 +1192,12 @@ export default function Bisagra() {
                   {shareState === "copied" ? "Copiado ✓" : "Compartir resumen"}
                 </button>
               </div>
-            </>
+              </div>
+            </div>
           )}
 
           {activeTab === "rutina" && (
-            <div className="rounded-3xl p-5" style={{ background: C.card, border: `1px solid ${C.border}`, boxShadow: "0 1px 2px rgba(31,58,92,0.04), 0 6px 16px rgba(31,58,92,0.05)" }}>
+            <div className="rounded-3xl p-5 desk-narrow" style={{ background: C.card, border: `1px solid ${C.border}`, boxShadow: "0 1px 2px rgba(31,58,92,0.04), 0 6px 16px rgba(31,58,92,0.05)" }}>
               <h2 className="font-display font-bold text-lg mb-1 flex items-center gap-2">
                 <ListChecks size={17} color={C.primaryDeep} /> Mi rutina
               </h2>
@@ -1188,7 +1259,8 @@ export default function Bisagra() {
           )}
 
           {activeTab === "perfil" && (
-            <>
+            <div className="desk-cols">
+              <div>
               <div className="rounded-3xl p-5" style={{ background: C.card, border: `1px solid ${C.border}`, boxShadow: "0 1px 2px rgba(31,58,92,0.04), 0 6px 16px rgba(31,58,92,0.05)" }}>
                 <h2 className="font-display font-bold text-lg mb-3 flex items-center gap-2">
                   <User size={17} color={C.primaryDeep} /> Perfil
@@ -1231,7 +1303,9 @@ export default function Bisagra() {
                   </div>
                 </div>
               </div>
+              </div>
 
+              <div>
               <div className="rounded-3xl mt-4 p-5" style={{ background: C.card, border: `1px solid ${C.border}`, boxShadow: "0 1px 2px rgba(31,58,92,0.04), 0 6px 16px rgba(31,58,92,0.05)" }}>
                 <h2 className="font-display font-bold text-lg mb-1">Tipo de lesión</h2>
                 <p className="text-xs mb-3" style={{ color: C.inkSoft }}>Esto adapta las sugerencias de ejercicios a tu caso.</p>
@@ -1318,13 +1392,15 @@ export default function Bisagra() {
                 {importState === "done" && <p className="text-xs mt-2" style={{ color: C.primaryDeep }}>Datos restaurados ✓</p>}
                 {importState === "error" && <p className="text-xs mt-2" style={{ color: C.alert }}>El archivo no es una copia de seguridad válida.</p>}
               </div>
-            </>
+              </div>
+            </div>
           )}
 
           <div className="flex items-start gap-2 mt-5 text-xs px-1" style={{ color: C.inkSoft }}>
             <Info size={14} className="mt-0.5 shrink-0" />
             <p>Bisagra es una herramienta de seguimiento personal, no sustituye a tu equipo médico. Los ejercicios, rangos y tiempos de progresión deben ser indicados por tu traumatólogo y fisioterapeuta. Tus datos y fotos se guardan solo en este dispositivo: no se envían a ningún servidor. Haz copias de seguridad desde Perfil con cierta frecuencia.</p>
           </div>
+        </div>
         </div>
       </div>
 
@@ -1391,7 +1467,7 @@ export default function Bisagra() {
       )}
 
       {/* ---------- Bottom tab bar ---------- */}
-      <div className="fixed bottom-0 left-0 right-0" style={{ background: C.card, borderTop: `1px solid ${C.border}` }}>
+      <div className="desk-hide fixed bottom-0 left-0 right-0" style={{ background: C.card, borderTop: `1px solid ${C.border}` }}>
         <div className="max-w-md mx-auto relative grid grid-cols-5 px-2">
           <div
             className="absolute top-1.5 rounded-2xl transition-transform duration-300"
