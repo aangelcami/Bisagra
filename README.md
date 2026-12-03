@@ -47,6 +47,33 @@ Puedes comprar un dominio (por ejemplo `bisagra.app`) y enlazarlo desde los ajus
 
 ---
 
+## Activar el asistente de IA (opcional)
+
+La pestaña **Asistente** es un chat con Claude. Funciona sin tocar código, pero necesita una clave:
+
+1. Crea una cuenta en https://console.anthropic.com y genera una **clave de API** (Settings → API keys). Es de pago por uso.
+2. **Antes de nada, pon un límite de gasto mensual** en la consola (Settings → Limits). Es la protección real contra gastos inesperados.
+3. En Vercel: tu proyecto → **Settings → Environment Variables** → añade `ANTHROPIC_API_KEY` con tu clave (marca Production, Preview y Development).
+4. Vuelve a desplegar (Deployments → ⋯ → Redeploy). Listo: el chat responde.
+
+Variables opcionales:
+
+- `BISAGRA_MODEL`: por defecto `claude-haiku-5-5` (rápido y barato). Para respuestas más cuidadas, `claude-sonnet-5-5`.
+- `BISAGRA_CHAT_DISABLED`: ponla a `1` para apagar el chat al instante sin tocar el código.
+
+Notas:
+
+- La clave vive solo en el servidor (`api/chat.js`); nunca llega al navegador.
+- La función limita el tamaño de los mensajes, el número de preguntas por IP y solo acepta peticiones de tu propia web. Aun así, el límite de gasto de la consola es lo que de verdad te protege.
+- Sin clave, la pestaña muestra un aviso amable y el resto de la app funciona igual.
+- En local (`npm run dev`) el chat no funciona porque `/api` solo existe en Vercel. Para probarlo en local: `npx vercel dev`.
+- **Privacidad:** los mensajes del chat (y, si el usuario lo permite, su lesión, etapa y últimos registros) pasan por tu servidor y por Anthropic. Las fotos no se envían nunca. La conversación se guarda solo en el dispositivo. La app lo explica antes del primer uso; si abres la web al público, añade tu política de privacidad.
+- Para publicar en tiendas (App Store), una función de IA con datos de salud exige revisar con cuidado el texto de privacidad y evitar promesas médicas.
+
+## Contenido médico
+
+La **Guía por etapas** (Rutina → Guía por etapas) resume protocolos públicos (HSS, Sanford Health, literatura sobre tendinopatía rotuliana). Es orientativa y está redactada con cautela: indica qué ejercicios requieren visto bueno, qué evitar según la lesión y cuáles son las señales de alarma. Antes de abrir la web al público, conviene que la revise un fisioterapeuta o traumatólogo. Los textos están en `src/data/rehab.js`; las historias de deportistas, frases y consejos, en `src/data/stories.js`.
+
 ## Si algo falla al compilar
 
 Abre el registro del despliegue (**Deployments → el último → Build logs**), copia el error y pégalo en tu conversación con Claude.
@@ -87,10 +114,15 @@ bisagra-web/
 ├── package.json            Dependencias y comandos
 ├── vite.config.js          Configuración de compilación
 ├── tailwind.config.js      Estilos
+├── api/chat.js             Función de Vercel que conecta con Claude (chat)
 ├── public/                 Iconos, manifest y service worker (modo instalable y sin conexión)
 └── src/
     ├── main.jsx            Arranque de la app
     ├── storage.js          Almacenamiento local (IndexedDB)
-    ├── Bisagra.jsx         Toda la interfaz y la lógica
+    ├── Bisagra.jsx         Interfaz principal y lógica
+    ├── Guide.jsx           Guía de ejercicios por etapas
+    ├── Chat.jsx            Pestaña del asistente de IA
+    ├── data/rehab.js       Etapas, ejercicios y precauciones por lesión
+    ├── data/stories.js     Frases, historias de deportistas y consejos diarios
     └── index.css           Base de Tailwind
 ```

@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { Activity, TrendingUp, ListChecks, User, Flame, Plus, Trash2, CalendarDays, Info, Check, Camera, Share2, X, Quote, Trophy, Download, Upload, Minus } from "lucide-react";
+import { Activity, TrendingUp, ListChecks, User, Flame, Plus, Trash2, CalendarDays, Info, Check, Camera, Share2, X, Quote, Trophy, Download, Upload, Minus, Sparkles, Printer, RefreshCw, ChevronRight } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import Chat from "./Chat";
+import Guide from "./Guide";
+import { STAGES, stageByKey, autoStage, weeksSince } from "./data/rehab";
+import { EXTRA_QUOTES, ATHLETES, TIPS, pickDaily } from "./data/stories";
 
 // ---------- palette & type tokens ----------
 const C = {
@@ -116,6 +120,7 @@ const ONBOARDING_ITEMS = [
   { icon: Camera, title: "Fotos", desc: "Guarda una foto diaria y compara tu evolución." },
   { icon: TrendingUp, title: "Progreso", desc: "Consulta tus gráficas y comparte un resumen con tu equipo médico." },
   { icon: ListChecks, title: "Rutina", desc: "Organiza los ejercicios que te indique tu fisioterapeuta." },
+  { icon: Sparkles, title: "Asistente", desc: "Conversa con una IA para resolver dudas y mejorar tu rutina." },
   { icon: User, title: "Perfil", desc: "Ajusta tu lesión, tu rango permitido y haz copias de seguridad." },
 ];
 
@@ -199,7 +204,11 @@ function dayIndex(dateStr, mod) {
 }
 
 const todayStr = toDateStr(new Date());
-const quoteOfDay = MOTIVATIONAL_QUOTES[dayIndex(todayStr, MOTIVATIONAL_QUOTES.length)];
+const ALL_QUOTES = [...MOTIVATIONAL_QUOTES, ...EXTRA_QUOTES];
+
+function escapeHtml(v) {
+  return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
 
 function computeStreakFrom(entriesObj) {
   let cursor = entriesObj[todayStr] ? todayStr : toDateStr(addDays(todayStr, -1));
@@ -217,6 +226,7 @@ const DEFAULT_PROFILE = {
   maxFlexion: 20,
   phase: "prehab",
   injuryType: "combined",
+  rehabStage: "",
 };
 
 const TABS = [
@@ -224,6 +234,7 @@ const TABS = [
   { key: "fotos", label: "Fotos", icon: Camera },
   { key: "progreso", label: "Progreso", icon: TrendingUp },
   { key: "rutina", label: "Rutina", icon: ListChecks },
+  { key: "asistente", label: "Asistente", icon: Sparkles },
   { key: "perfil", label: "Perfil", icon: User },
 ];
 
@@ -258,6 +269,17 @@ export default function Bisagra() {
   const [shareState, setShareState] = useState("idle");
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [toastMsg, setToastMsg] = useState(null);
+  const [storyShift, setStoryShift] = useState(0);
+  const [ruView, setRuView] = useState("rutina");
+
+  // Si la app se queda abierta de un día para otro, se refresca al volver para cambiar frase e historia.
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState === "visible" && toDateStr(new Date()) !== todayStr) window.location.reload();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
 
   const [photos, setPhotos] = useState({});
   const [photosLoaded, setPhotosLoaded] = useState(false);
@@ -444,6 +466,43 @@ export default function Bisagra() {
     if (exercises.some((e) => e.name === name)) return;
     saveExercises([...exercises, { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name }]);
   }
+  function addGuideExercise(ex) {
+    if (exercises.some((e) => e.guideId === ex.id)) return;
+    saveExercises([
+      ...exercises,
+      { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: `${ex.name} · ${ex.short}`, guideId: ex.id },
+    ]);
+    showToast("Añadido a tu rutina");
+  }
+
+  function printReport() {
+    const rows = Object.keys(entries).sort().reverse().slice(0, 30);
+    const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Informe de seguimiento · Bisagra</title>
+<style>body{font-family:system-ui,Arial,sans-serif;color:#1F3A5C;margin:32px;max-width:820px}h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 8px}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #DCE7F4;padding:5px 7px;text-align:left;vertical-align:top}th{background:#E4F1FC}
+p,li{font-size:13px}.muted{color:#4F6884;font-size:12px}</style></head><body>
+<h1>Informe de seguimiento de rodilla</h1><p class="muted">Generado con Bisagra el ${escapeHtml(todayStr)}</p>
+<h2>Datos</h2><ul>
+<li>Lesión: ${escapeHtml(injuryLabel)}</li>
+<li>Fase: ${profile.phase === "prehab" ? "antes de la cirugía" : "después de la cirugía"} · ${escapeHtml(stage.label)}</li>
+<li>Fecha de la lesión: ${escapeHtml(profile.injuryDate || "—")}${profile.surgeryDate ? " · Fecha de cirugía: " + escapeHtml(profile.surgeryDate) : ""}</li>
+<li>Flexión máxima permitida: ${escapeHtml(profile.maxFlexion)}°</li></ul>
+<h2>Últimos registros</h2>
+<table><tr><th>Fecha</th><th>Flexión</th><th>Dolor</th><th>Hinchazón</th><th>Ejercicios</th><th>Notas</th></tr>
+${rows.map((d) => { const e = entries[d]; return `<tr><td>${escapeHtml(d)}</td><td>${escapeHtml(e.flexion !== "" && e.flexion != null ? e.flexion + "°" : "—")}</td><td>${escapeHtml(e.pain ?? "—")}/10</td><td>${escapeHtml(e.swelling || "—")}</td><td>${(e.exercisesDone || []).length}/${exercises.length}</td><td>${escapeHtml(e.notes || "")}</td></tr>`; }).join("") || '<tr><td colspan="6">Sin registros</td></tr>'}</table>
+<h2>Rutina actual</h2><ul>${exercises.map((e) => `<li>${escapeHtml(e.name)}</li>`).join("") || "<li>Sin ejercicios</li>"}</ul>
+<p class="muted">Informe de seguimiento personal, no es un documento clínico.</p></body></html>`;
+    const w = window.open("", "_blank");
+    if (!w) {
+      showToast("Permite las ventanas emergentes para imprimir");
+      return;
+    }
+    w.document.write(html);
+    w.document.close();
+    w.focus();
+    setTimeout(() => w.print(), 300);
+  }
+
   function removeExercise(id) {
     saveExercises(exercises.filter((e) => e.id !== id));
     setDraft((d) => ({ ...d, exercisesDone: d.exercisesDone.filter((x) => x !== id) }));
@@ -652,6 +711,48 @@ export default function Bisagra() {
   const trackPath = describeArc(100, 95, 78, -90, 90);
   const allowedPath = describeArc(100, 95, 78, -90, valueToAngle(profile.maxFlexion));
   const marker = displayedFlexion !== null ? polarToCartesian(100, 95, 78, valueToAngle(gaugeValue)) : null;
+  const quoteOfDay = pickDaily(ALL_QUOTES, todayStr);
+  const athlete = pickDaily(ATHLETES, todayStr, 3, storyShift);
+  const tipOfDay = pickDaily(TIPS, todayStr, 5);
+  const suggestedStage = autoStage(profile.phase, profile.surgeryDate, todayStr);
+  const stageKey = profile.rehabStage || suggestedStage;
+  const stage = stageByKey(stageKey);
+  const stageIdx = STAGES.findIndex((x) => x.key === stageKey);
+  const weeksPost = profile.phase === "postop" ? weeksSince(profile.surgeryDate, todayStr) : null;
+  const daysToSurgery = profile.phase === "prehab" && profile.surgeryDate ? Math.max(0, daysBetween(todayStr, profile.surgeryDate)) : null;
+  const injuryLabel = (INJURY_TYPES.find((t) => t.key === profile.injuryType) || {}).label || "";
+
+  const heatCells = Array.from({ length: 35 }, (_, i) => {
+    const d = toDateStr(addDays(todayStr, i - 34));
+    const e = entries[d];
+    const done = e && exercises.length > 0 && (e.exercisesDone || []).length >= exercises.length;
+    return { d, logged: !!e, done: !!done, today: d === todayStr };
+  });
+  const loggedDates = Object.keys(entries).sort();
+  let bestRun = 0;
+  {
+    let run = 0;
+    let prev = null;
+    loggedDates.forEach((d) => {
+      run = prev && daysBetween(prev, d) === 1 ? run + 1 : 1;
+      if (run > bestRun) bestRun = run;
+      prev = d;
+    });
+  }
+  const flexVals = loggedDates.map((d) => Number(entries[d].flexion)).filter((n) => Number.isFinite(n) && entries[loggedDates[0]] !== undefined);
+  const flexGain = flexVals.length > 1 ? Math.max(...flexVals) - flexVals[0] : 0;
+  const fullRoutineDay = exercises.length >= 3 && loggedDates.some((d) => (entries[d].exercisesDone || []).length >= exercises.length);
+  const achievements = [
+    { key: "first", label: "Primer registro", done: loggedDates.length >= 1 },
+    { key: "s7", label: "7 días seguidos", done: bestRun >= 7 },
+    { key: "s30", label: "30 días seguidos", done: bestRun >= 30 },
+    { key: "r30", label: "30 registros", done: loggedDates.length >= 30 },
+    { key: "r100", label: "100 registros", done: loggedDates.length >= 100 },
+    { key: "g10", label: "+10° de flexión", done: flexGain >= 10 },
+    { key: "g30", label: "+30° de flexión", done: flexGain >= 30 },
+    { key: "full", label: "Rutina completa", done: fullRoutineDay },
+  ];
+
   const tabIndex = TABS.findIndex((t) => t.key === activeTab);
   const sortedPhotoDates = Object.keys(photos).sort((a, b) => (a < b ? 1 : -1));
   const ascPhotoDates = [...sortedPhotoDates].reverse();
@@ -743,7 +844,7 @@ export default function Bisagra() {
           ].map((p) => (
             <button
               key={p.key}
-              onClick={() => saveProfile({ ...profile, phase: p.key })}
+              onClick={() => saveProfile({ ...profile, phase: p.key, rehabStage: "" })}
               className="text-xs font-medium px-3 py-1.5 rounded-full border transition-colors duration-200"
               style={
                 profile.phase === p.key
@@ -767,14 +868,62 @@ export default function Bisagra() {
                   <p className="text-sm font-medium italic" style={{ color: C.primaryDeep }}>{quoteOfDay}</p>
                 </div>
                 <div className="pt-3 mt-3" style={{ borderTop: "1px solid rgba(46,109,168,0.18)" }}>
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <Trophy size={13} color={C.primaryDeep} />
-                    <span className="label-caps text-[10px]" style={{ color: C.primaryDeep }}>Se recuperó al 100%</span>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-1.5">
+                      <Trophy size={13} color={C.primaryDeep} />
+                      <span className="label-caps text-[10px]" style={{ color: C.primaryDeep }}>Historia de superación</span>
+                    </div>
+                    <button
+                      onClick={() => setStoryShift((v) => v + 1)}
+                      className="flex items-center gap-1 text-[11px] font-semibold"
+                      style={{ color: C.primaryDeep }}
+                      aria-label="Ver otra historia"
+                    >
+                      <RefreshCw size={12} /> Otra
+                    </button>
                   </div>
-                  <p className="text-xs" style={{ color: C.ink }}>
-                    En 2017, con 35 años, Zlatan Ibrahimović se rompió el ligamento cruzado anterior y el menisco jugando para el Manchester United. Muchos daban su carrera por terminada. Volvió a jugar al máximo nivel y siguió compitiendo en la Serie A hasta pasados los 41 años.
+                  <p className="text-sm font-bold" style={{ color: C.ink }}>
+                    {athlete.name} <span className="font-normal text-xs" style={{ color: C.inkSoft }}>· {athlete.sport}</span>
                   </p>
+                  <p className="text-[11px] mb-1" style={{ color: C.inkSoft }}>{athlete.injury} · Vuelta: {athlete.back}</p>
+                  <p className="text-xs" style={{ color: C.ink }}>{athlete.text}</p>
+                  <p className="text-[10px] mt-2" style={{ color: C.inkSoft }}>Cada recuperación es distinta: no es una promesa de plazos.</p>
                 </div>
+              </div>
+
+              <div className="rounded-3xl p-5 mb-4" style={{ background: C.card, border: `1px solid ${C.border}`, boxShadow: "0 1px 2px rgba(31,58,92,0.04), 0 6px 16px rgba(31,58,92,0.05)" }}>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="font-display font-bold text-lg">Tu camino</h2>
+                  <span className="text-xs font-semibold" style={{ color: C.primaryDeep }}>{stage.label}</span>
+                </div>
+                <div className="flex items-center gap-1 mb-1.5">
+                  {STAGES.map((st, i) => (
+                    <div key={st.key} className="flex-1 h-2 rounded-full" style={{ background: i <= stageIdx ? C.primaryDeep : C.track, opacity: i < stageIdx ? 0.5 : 1 }} />
+                  ))}
+                </div>
+                <div className="flex justify-between text-[10px] mb-3">
+                  {STAGES.map((st) => (
+                    <span key={st.key} style={{ color: st.key === stageKey ? C.primaryDeep : C.inkSoft, fontWeight: st.key === stageKey ? 700 : 400 }}>{st.short}</span>
+                  ))}
+                </div>
+                <p className="text-xs mb-3" style={{ color: C.inkSoft }}>
+                  {stage.goal}
+                  {weeksPost != null ? ` Llevas ${weeksPost} semanas desde la cirugía.` : ""}
+                </p>
+                <button
+                  onClick={() => { setRuView("guia"); setActiveTab("rutina"); }}
+                  className="w-full rounded-xl py-2.5 text-sm font-semibold flex items-center justify-center gap-1.5"
+                  style={{ background: C.primaryLight, color: C.primaryDeep }}
+                >
+                  Ver ejercicios de esta etapa <ChevronRight size={15} />
+                </button>
+              </div>
+
+              <div className="rounded-3xl p-5 mb-4" style={{ background: C.card, border: `1px solid ${C.border}`, boxShadow: "0 1px 2px rgba(31,58,92,0.04), 0 6px 16px rgba(31,58,92,0.05)" }}>
+                <p className="label-caps text-[10px] mb-1.5 flex items-center gap-1.5" style={{ color: C.primaryDeep }}>
+                  <Sparkles size={12} /> Consejo del día
+                </p>
+                <p className="text-sm" style={{ color: C.ink }}>{tipOfDay}</p>
               </div>
 
               <div className="rounded-3xl p-5" style={{ background: C.card, border: `1px solid ${C.border}`, boxShadow: "0 1px 2px rgba(31,58,92,0.04), 0 6px 16px rgba(31,58,92,0.05)" }}>
@@ -1191,12 +1340,85 @@ export default function Bisagra() {
                   <Share2 size={15} />
                   {shareState === "copied" ? "Copiado ✓" : "Compartir resumen"}
                 </button>
+                <button
+                  onClick={printReport}
+                  className="w-full mt-2 rounded-xl py-2.5 text-sm font-semibold flex items-center justify-center gap-2"
+                  style={{ background: C.primaryLight, color: C.primaryDeep }}
+                >
+                  <Printer size={15} /> Imprimir informe (PDF)
+                </button>
+              </div>
+
+              <div className="rounded-3xl mt-4 p-5" style={{ background: C.card, border: `1px solid ${C.border}`, boxShadow: "0 1px 2px rgba(31,58,92,0.04), 0 6px 16px rgba(31,58,92,0.05)" }}>
+                <h2 className="font-display font-bold text-lg mb-1">Constancia</h2>
+                <p className="text-xs mb-3" style={{ color: C.inkSoft }}>Últimas 5 semanas · {loggedDates.length} registros en total · mejor racha {bestRun} días</p>
+                <div className="grid grid-cols-7 gap-1.5">
+                  {heatCells.map((c) => (
+                    <div
+                      key={c.d}
+                      title={c.d}
+                      className="rounded-lg"
+                      style={{
+                        aspectRatio: "1 / 1",
+                        background: c.done ? C.primaryDeep : c.logged ? C.primary : C.track,
+                        outline: c.today ? `2px solid ${C.ink}` : "none",
+                        outlineOffset: 1,
+                      }}
+                    />
+                  ))}
+                </div>
+                <p className="text-[10px] mt-2" style={{ color: C.inkSoft }}>Azul claro: registro del día · azul oscuro: rutina completa</p>
+              </div>
+
+              <div className="rounded-3xl mt-4 p-5" style={{ background: C.card, border: `1px solid ${C.border}`, boxShadow: "0 1px 2px rgba(31,58,92,0.04), 0 6px 16px rgba(31,58,92,0.05)" }}>
+                <h2 className="font-display font-bold text-lg mb-3 flex items-center gap-2">
+                  <Trophy size={17} color={C.primaryDeep} /> Logros
+                </h2>
+                <div className="grid grid-cols-2 gap-2">
+                  {achievements.map((a) => (
+                    <div
+                      key={a.key}
+                      className="rounded-2xl px-3 py-2.5 text-xs font-semibold flex items-center gap-2"
+                      style={a.done ? { background: C.primaryLight, color: C.primaryDeep } : { background: C.paper, color: C.inkSoft, opacity: 0.7 }}
+                    >
+                      <Trophy size={13} />
+                      {a.label}
+                    </div>
+                  ))}
+                </div>
               </div>
               </div>
             </div>
           )}
 
           {activeTab === "rutina" && (
+            <div>
+              <div className="flex gap-2 mb-4">
+                {[{ key: "rutina", label: "Mi rutina" }, { key: "guia", label: "Guía por etapas" }].map((v) => (
+                  <button
+                    key={v.key}
+                    onClick={() => setRuView(v.key)}
+                    aria-pressed={ruView === v.key}
+                    className="text-sm font-semibold px-4 py-2 rounded-full border transition-colors duration-200"
+                    style={ruView === v.key ? { background: C.ink, color: C.paper, borderColor: C.ink } : { background: C.card, color: C.inkSoft, borderColor: C.border }}
+                  >
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+              {ruView === "guia" ? (
+                <Guide
+                  C={C}
+                  stageKey={stageKey}
+                  suggestedKey={suggestedStage}
+                  onStage={(k) => saveProfile({ ...profile, rehabStage: k })}
+                  injuryType={profile.injuryType}
+                  injuryLabel={injuryLabel}
+                  maxFlexion={profile.maxFlexion}
+                  exercises={exercises}
+                  onAdd={addGuideExercise}
+                />
+              ) : (
             <div className="rounded-3xl p-5 desk-narrow" style={{ background: C.card, border: `1px solid ${C.border}`, boxShadow: "0 1px 2px rgba(31,58,92,0.04), 0 6px 16px rgba(31,58,92,0.05)" }}>
               <h2 className="font-display font-bold text-lg mb-1 flex items-center gap-2">
                 <ListChecks size={17} color={C.primaryDeep} /> Mi rutina
@@ -1256,6 +1478,21 @@ export default function Bisagra() {
                 </button>
               </div>
             </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === "asistente" && (
+            <Chat
+              C={C}
+              profile={profile}
+              entries={entries}
+              exercises={exercises}
+              stageLabel={`${stage.label} (${stage.when})`}
+              injuryLabel={injuryLabel}
+              weeks={weeksPost}
+              daysToSurgery={daysToSurgery}
+            />
           )}
 
           {activeTab === "perfil" && (
@@ -1398,7 +1635,7 @@ export default function Bisagra() {
 
           <div className="flex items-start gap-2 mt-5 text-xs px-1" style={{ color: C.inkSoft }}>
             <Info size={14} className="mt-0.5 shrink-0" />
-            <p>Bisagra es una herramienta de seguimiento personal, no sustituye a tu equipo médico. Los ejercicios, rangos y tiempos de progresión deben ser indicados por tu traumatólogo y fisioterapeuta. Tus datos y fotos se guardan solo en este dispositivo: no se envían a ningún servidor. Haz copias de seguridad desde Perfil con cierta frecuencia.</p>
+            <p>Bisagra es una herramienta de seguimiento personal, no sustituye a tu equipo médico. Los ejercicios, rangos y tiempos de progresión deben ser indicados por tu traumatólogo y fisioterapeuta. Tus datos y fotos se guardan solo en este dispositivo. La única excepción es el chat con IA, si decides usarlo: tus mensajes (y, si lo permites, tu contexto) se envían para generar la respuesta; las fotos, nunca. Haz copias de seguridad desde Perfil con cierta frecuencia.</p>
           </div>
         </div>
         </div>
@@ -1468,7 +1705,7 @@ export default function Bisagra() {
 
       {/* ---------- Bottom tab bar ---------- */}
       <div className="desk-hide fixed bottom-0 left-0 right-0" style={{ background: C.card, borderTop: `1px solid ${C.border}` }}>
-        <div className="max-w-md mx-auto relative grid grid-cols-5 px-2">
+        <div className="max-w-md mx-auto relative grid grid-cols-6 px-2">
           <div
             className="absolute top-1.5 rounded-2xl transition-transform duration-300"
             style={{
