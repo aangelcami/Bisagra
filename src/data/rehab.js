@@ -594,7 +594,7 @@ export const EXERCISES = [
      "Sube el peso poco a poco con series de 5–8 repeticiones.",
      "Revisa la simetría con tu fisio en tests de fuerza."],
     "3–4 series de 5–8, 2 veces por semana", "3–4 × 5–8, 2 veces/semana",
-    { clearance: true }),
+    { clearance: true, caution: "Solo cuando tu equipo confirme que el rango y la hinchazón lo permiten. Sube el peso poco a poco y sin dolor." }),
 
   E("hamcurl", "Curl de isquiotibiales", ["e3", "e4"], "Fuerza",
     "Fuerza de isquiotibiales para estabilizar la rodilla.",

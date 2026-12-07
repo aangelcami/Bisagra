@@ -8,26 +8,30 @@ import { EXTRA_QUOTES, ATHLETES, TIPS, pickDaily } from "./data/stories";
 
 // ---------- palette & type tokens ----------
 const C = {
-  paper: "#EEF4FB",
-  card: "#FFFFFF",
-  border: "#DCE7F4",
-  ink: "#1F3A5C",
-  inkSoft: "#4F6884",
-  primary: "#5B9BD9",
-  primaryDeep: "#2E6DA8",
-  primaryLight: "#E4F1FC",
-  track: "#E7EEF6",
-  allowedZone: "#AFD4F2",
-  alert: "#D96B62",
-  alertLight: "#FBEAE8",
+  paper: "#FFFFFF",
+  card: "#F2F3F4",
+  border: "#DADBDD",
+  ink: "#111111",
+  inkSoft: "#595C60",
+  primary: "#111111",
+  primaryDeep: "#111111",
+  primaryLight: "#E8EAEC",
+  track: "#E3E5E7",
+  allowedZone: "#B3B6BA",
+  alert: "#D93A0B",
+  alertLight: "#FFE6DA",
+  volt: "#D7FF3A",
+  orange: "#FF5A1F",
 };
 
 const FONTS = `
-.font-display { font-family: 'Manrope Variable', 'Manrope', sans-serif; }
-.font-body { font-family: 'DM Sans Variable', 'DM Sans', sans-serif; }
+.font-display { font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-weight: 700 !important; font-style: italic; text-transform: uppercase; letter-spacing: 0.01em; }
+.font-body { font-family: 'Barlow', system-ui, sans-serif; }
 .label-caps { text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
-input[type="range"] { accent-color: ${C.primary}; }
-input[type="date"] { font-family: 'DM Sans Variable', 'DM Sans', sans-serif; }
+input[type="range"] { accent-color: ${C.orange}; }
+input[type="date"] { font-family: 'Barlow', system-ui, sans-serif; }
+.rounded-3xl, .rounded-2xl, .rounded-xl, .rounded-lg { border-radius: 0 !important; }
+[style*="box-shadow"] { box-shadow: none !important; }
 input[type="date"]::-webkit-calendar-picker-indicator { margin-left: 4px; }
 @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 .tab-panel { animation: fadeSlideIn 0.3s ease; }
@@ -42,6 +46,8 @@ button:not(:disabled):active { transform: scale(0.96); }
 select { -webkit-tap-highlight-color: transparent; }
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-thumb { background: ${C.border}; border-radius: 4px; }
+.kp-svg { height: 175px; width: auto; }
+.hero-row { display: block; }
 .desk-aside, .desk-only { display: none; }
 @media (min-width: 1024px) {
   .desk-shell { max-width: 72rem !important; padding: 2.5rem 2rem 3rem !important; display: flex; gap: 2.5rem; align-items: flex-start; }
@@ -49,6 +55,7 @@ select { -webkit-tap-highlight-color: transparent; }
   .desk-main { flex: 1; min-width: 0; }
   .desk-only { display: block; }
   .desk-hide { display: none !important; }
+  .kp-svg { height: 300px; } .hero-row { display: flex; align-items: center; justify-content: space-between; padding: 0 7rem 0 2rem; } .hero-text { padding-left: 0; }
   .desk-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
   .desk-cols > * { min-width: 0; }
   .desk-cols > * > :first-child { margin-top: 0 !important; }
@@ -123,6 +130,51 @@ const ONBOARDING_ITEMS = [
   { icon: Sparkles, title: "Asistente", desc: "Conversa con una IA para resolver dudas y mejorar tu rutina." },
   { icon: User, title: "Perfil", desc: "Ajusta tu lesión, tu rango permitido y haz copias de seguridad." },
 ];
+
+function KneePlate() {
+  const femur = "M112 0 C110 60 104 100 92 140 C78 160 74 188 92 200 C108 210 130 204 150 196 C170 204 192 210 208 200 C226 188 222 160 208 140 C196 100 190 60 188 0 Z";
+  const tibia = "M84 226 C100 218 130 222 150 224 C170 222 200 218 216 226 C220 236 214 244 206 246 C200 280 196 320 192 360 L108 360 C104 320 100 280 94 246 C86 244 80 236 84 226Z";
+  return (
+    <svg viewBox="0 0 320 360" className="kp-svg" role="img" aria-label="Lámina anatómica de la rodilla en vista anterior: fémur, rótula, tibia, meniscos y ligamentos cruzados" style={{ display: "block" }}>
+      <defs>
+        <pattern id="kp-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><line x1="0" y1="0" x2="0" y2="4" stroke="#fff" strokeWidth=".7" /></pattern>
+        <linearGradient id="kp-fade" x1="0" x2="1"><stop offset="0" stopColor="#fff" /><stop offset=".5" stopColor="#000" /><stop offset="1" stopColor="#fff" /></linearGradient>
+        <mask id="kp-shade"><rect width="320" height="360" fill="url(#kp-fade)" /></mask>
+      </defs>
+      <g stroke="#fff" strokeWidth="1.2" strokeLinejoin="round" fill="#111">
+        <path d={femur} />
+        <path d={tibia} />
+        <path d="M68 252 C64 292 68 330 76 360 L90 360 C86 322 84 290 88 254Z" />
+      </g>
+      <g mask="url(#kp-shade)" fill="url(#kp-hatch)" stroke="none"><path d={femur} /><path d={tibia} /></g>
+      <path d="M134 150 C138 180 144 192 150 196 C156 192 162 180 166 150" fill="#111" stroke="#fff" strokeWidth="1" />
+      <path d="M92 223 C102 214 128 216 142 223 C130 231 106 232 92 223Z M158 223 C172 216 198 214 208 223 C194 232 170 231 158 223Z" fill="#fff" opacity=".9" />
+      <path d="M160 172 L143 214" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" />
+      <path d="M141 172 L158 214" stroke="#FF5A1F" strokeWidth="4.5" strokeLinecap="round" />
+      <ellipse cx="150" cy="122" rx="27" ry="31" fill="#111" stroke="#fff" strokeWidth="1.2" />
+      <ellipse cx="150" cy="122" rx="27" ry="31" fill="url(#kp-hatch)" mask="url(#kp-shade)" />
+      <g stroke="#B3B6BA" strokeWidth=".8" fill="none"><path d="M192 46 H248" /><path d="M123 122 H84" /><path d="M152 192 H248" /><path d="M92 224 H90" /><path d="M196 300 H248" /></g>
+      <g fontFamily="Barlow, sans-serif" fontSize="17" fill="#fff" letterSpacing="0.5">
+        <text x="252" y="52">FÉMUR</text><text x="4" y="128">RÓTULA</text><text x="252" y="198" fill="#FF5A1F">LCA</text><text x="6" y="228">MENISCO</text><text x="252" y="306">TIBIA</text>
+      </g>
+    </svg>
+  );
+}
+
+function Hero({ day, stageLabel }) {
+  return (
+    <div className="-mx-4 lg:mx-0 mb-4 relative overflow-hidden" style={{ background: "#111111", color: "#fff" }}>
+      <div aria-hidden="true" style={{ position: "absolute", right: -30, top: 0, width: 110, height: 96, background: C.volt, transform: "skewX(-14deg)" }} />
+      <div className="hero-row">
+      <div className="relative px-5 pt-7 hero-text">
+        <p className="label-caps text-[12px]" style={{ color: "#B3B6BA" }}>{day} · {stageLabel}</p>
+        <h2 className="font-display text-5xl mt-2 leading-none" style={{ color: "#fff" }}>Hoy,<br /><span style={{ color: C.volt }}>cada grado cuenta</span></h2>
+      </div>
+      <div className="relative flex justify-center pb-3 pt-1 hero-plate"><KneePlate /></div>
+      </div>
+    </div>
+  );
+}
 
 function KneeDiagram({ highlight }) {
   const on = C.primaryDeep;
@@ -245,15 +297,15 @@ function BrandMark({ size = 40 }) {
     <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true">
       <defs>
         <linearGradient id="brandmark-bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#5B9BD9" />
-          <stop offset="1" stopColor="#2E6DA8" />
+          <stop offset="0" stopColor="#111111" />
+          <stop offset="1" stopColor="#111111" />
         </linearGradient>
       </defs>
       <rect width="512" height="512" rx="112" fill="url(#brandmark-bg)" />
       <path d="M96 350 A160 160 0 0 1 416 350" fill="none" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="36" strokeLinecap="round" />
       <path d="M96 350 A160 160 0 0 1 300 196" fill="none" stroke="#ffffff" strokeWidth="36" strokeLinecap="round" />
-      <line x1="256" y1="350" x2="340" y2="226" stroke="#ffffff" strokeWidth="22" strokeLinecap="round" />
-      <circle cx="256" cy="350" r="26" fill="#ffffff" />
+      <line x1="256" y1="350" x2="340" y2="226" stroke="#D7FF3A" strokeWidth="22" strokeLinecap="round" />
+      <circle cx="256" cy="350" r="26" fill="#D7FF3A" />
     </svg>
   );
 }
@@ -478,9 +530,9 @@ export default function Bisagra() {
   function printReport() {
     const rows = Object.keys(entries).sort().reverse().slice(0, 30);
     const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Informe de seguimiento · Bisagra</title>
-<style>body{font-family:system-ui,Arial,sans-serif;color:#1F3A5C;margin:32px;max-width:820px}h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 8px}
-table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #DCE7F4;padding:5px 7px;text-align:left;vertical-align:top}th{background:#E4F1FC}
-p,li{font-size:13px}.muted{color:#4F6884;font-size:12px}</style></head><body>
+<style>body{font-family:system-ui,Arial,sans-serif;color:#111111;margin:32px;max-width:820px}h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 8px}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #DADBDD;padding:5px 7px;text-align:left;vertical-align:top}th{background:#E4F1FC}
+p,li{font-size:13px}.muted{color:#595C60;font-size:12px}</style></head><body>
 <h1>Informe de seguimiento de rodilla</h1><p class="muted">Generado con Bisagra el ${escapeHtml(todayStr)}</p>
 <h2>Datos</h2><ul>
 <li>Lesión: ${escapeHtml(injuryLabel)}</li>
@@ -860,7 +912,9 @@ ${rows.map((d) => { const e = entries[d]; return `<tr><td>${escapeHtml(d)}</td><
         {/* ---------- Tab content ---------- */}
         <div key={activeTab} className="tab-panel mt-5">
           {activeTab === "hoy" && (
-            <div className="desk-cols">
+            <>
+            <Hero day={`Día ${dayCount}`} stageLabel={stage.short || stage.label} />
+              <div className="desk-cols">
               <div>
               <div className="rounded-3xl p-5 mb-4" style={{ background: C.primaryLight, border: `1px solid ${C.border}` }}>
                 <div className="flex items-start gap-2">
@@ -947,8 +1001,8 @@ ${rows.map((d) => { const e = entries[d]; return `<tr><td>${escapeHtml(d)}</td><
                     return <circle key={tick} cx={p.x} cy={p.y} r="1.6" fill={C.inkSoft} opacity="0.5" />;
                   })}
                   <circle cx="100" cy="95" r="4" fill={C.ink} />
-                  <text x="22" y="118" fontSize="10" fill={C.inkSoft} fontFamily="Manrope Variable, Manrope, sans-serif">0°</text>
-                  <text x="168" y="118" fontSize="10" fill={C.inkSoft} fontFamily="Manrope Variable, Manrope, sans-serif" textAnchor="end">{GAUGE_MAX}°</text>
+                  <text x="22" y="118" fontSize="10" fill={C.inkSoft} fontFamily="Barlow, sans-serif">0°</text>
+                  <text x="168" y="118" fontSize="10" fill={C.inkSoft} fontFamily="Barlow, sans-serif" textAnchor="end">{GAUGE_MAX}°</text>
                 </svg>
 
                 <div className="flex items-end justify-between mt-1">
@@ -1074,13 +1128,14 @@ ${rows.map((d) => { const e = entries[d]; return `<tr><td>${escapeHtml(d)}</td><
                 <button
                   onClick={saveTodayEntry}
                   className="w-full rounded-xl py-2.5 text-sm font-semibold transition-opacity duration-200"
-                  style={{ background: C.primaryDeep, color: "#fff" }}
+                  style={{ background: C.volt, color: C.ink }}
                 >
                   {saveState === "saving" ? "Guardando…" : saveState === "saved" ? "Guardado ✓" : "Guardar registro de hoy"}
                 </button>
               </div>
               </div>
             </div>
+            </>
           )}
 
           {activeTab === "fotos" && (
@@ -1335,7 +1390,7 @@ ${rows.map((d) => { const e = entries[d]; return `<tr><td>${escapeHtml(d)}</td><
                 <button
                   onClick={shareReport}
                   className="w-full mt-3 rounded-xl py-2.5 text-sm font-semibold flex items-center justify-center gap-2"
-                  style={{ background: C.primaryDeep, color: "#fff" }}
+                  style={{ background: C.volt, color: C.ink }}
                 >
                   <Share2 size={15} />
                   {shareState === "copied" ? "Copiado ✓" : "Compartir resumen"}
@@ -1588,7 +1643,7 @@ ${rows.map((d) => { const e = entries[d]; return `<tr><td>${escapeHtml(d)}</td><
                     onClick={exportData}
                     disabled={exportState === "preparing"}
                     className="flex-1 rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5"
-                    style={{ background: C.primaryDeep, color: "#fff" }}
+                    style={{ background: C.volt, color: C.ink }}
                   >
                     <Download size={14} />
                     {exportState === "preparing" ? "Preparando…" : "Exportar datos"}
@@ -1672,7 +1727,7 @@ ${rows.map((d) => { const e = entries[d]; return `<tr><td>${escapeHtml(d)}</td><
                 </div>
               ))}
             </div>
-            <button onClick={dismissOnboarding} className="w-full rounded-xl py-3 text-sm font-semibold" style={{ background: C.primaryDeep, color: "#fff" }}>
+            <button onClick={dismissOnboarding} className="w-full rounded-xl py-3 text-sm font-semibold" style={{ background: C.volt, color: C.ink }}>
               Empezar
             </button>
           </div>
@@ -1707,11 +1762,11 @@ ${rows.map((d) => { const e = entries[d]; return `<tr><td>${escapeHtml(d)}</td><
       <div className="desk-hide fixed bottom-0 left-0 right-0" style={{ background: C.card, borderTop: `1px solid ${C.border}` }}>
         <div className="max-w-md mx-auto relative grid grid-cols-6 px-2">
           <div
-            className="absolute top-1.5 rounded-2xl transition-transform duration-300"
+            className="absolute top-0 transition-transform duration-300"
             style={{
               width: `calc(${100 / TABS.length}% - 8px)`,
-              height: "calc(100% - 12px)",
-              background: C.primaryLight,
+              height: "3px",
+              background: C.orange,
               transform: `translateX(calc(${tabIndex * 100}% + ${tabIndex * 8}px))`,
               marginLeft: 4,
               transitionTimingFunction: "cubic-bezier(0.34, 1.2, 0.64, 1)",

@@ -1,7 +1,10 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/manrope";
-import "@fontsource-variable/dm-sans";
+import "@fontsource/barlow/400.css";
+import "@fontsource/barlow/500.css";
+import "@fontsource/barlow/600.css";
+import "@fontsource/barlow-condensed/600-italic.css";
+import "@fontsource/barlow-condensed/700-italic.css";
 import "./index.css";
 import { installStorage } from "./storage.js";
 import Bisagra from "./Bisagra.jsx";

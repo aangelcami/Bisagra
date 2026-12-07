@@ -74,6 +74,10 @@ Notas:
 
 La **Guía por etapas** (Rutina → Guía por etapas) resume protocolos públicos (HSS, Sanford Health, literatura sobre tendinopatía rotuliana). Es orientativa y está redactada con cautela: indica qué ejercicios requieren visto bueno, qué evitar según la lesión y cuáles son las señales de alarma. Antes de abrir la web al público, conviene que la revise un fisioterapeuta o traumatólogo. Los textos están en `src/data/rehab.js`; las historias de deportistas, frases y consejos, en `src/data/stories.js`.
 
+## Mantenimiento
+
+Hay un «equipo» gratuito que vigila la web, comprueba cada cambio y propone actualizaciones: ver [`MAINTENANCE.md`](MAINTENANCE.md). Para activarlo, sube también las carpetas ocultas `.github` y `.claude` y crea en GitHub la variable `SITE_URL` (Settings → Secrets and variables → Actions → Variables). En local, `npm run check` valida el contenido (ejercicios, historias, frases).
+
 ## Si algo falla al compilar
 
 Abre el registro del despliegue (**Deployments → el último → Build logs**), copia el error y pégalo en tu conversación con Claude.
@@ -115,6 +119,11 @@ bisagra-web/
 ├── vite.config.js          Configuración de compilación
 ├── tailwind.config.js      Estilos
 ├── api/chat.js             Función de Vercel que conecta con Claude (chat)
+├── CLAUDE.md               Reglas para Claude y protocolo Verde/Ámbar/Rojo
+├── MAINTENANCE.md          Cómo funciona el equipo de mantenimiento
+├── scripts/check-data.mjs  Validador del contenido (npm run check)
+├── .github/                Comprobaciones automáticas, vigilante, Dependabot, plantillas
+├── .claude/agents/         Roles: vigilante, revisor clínico, privacidad, producto
 ├── public/                 Iconos, manifest y service worker (modo instalable y sin conexión)
 └── src/
     ├── main.jsx            Arranque de la app

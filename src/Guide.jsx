@@ -4,7 +4,7 @@ import {
   STAGES, stageByKey, exercisesFor, INJURY_NOTES, RED_FLAGS, RETURN_TO_SPORT, GUIDE_SOURCES,
 } from "./data/rehab";
 
-const CARD_SHADOW = "0 1px 2px rgba(31,58,92,0.04), 0 6px 16px rgba(31,58,92,0.05)";
+const CARD_SHADOW = "none";
 
 function Card({ C, children, className = "", style = {} }) {
   return (
@@ -164,7 +164,7 @@ export default function Guide({ C, stageKey, suggestedKey, onStage, injuryType, 
                           onClick={() => onAdd(ex)}
                           disabled={added(ex.id)}
                           className="w-full rounded-xl py-2.5 text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
-                          style={added(ex.id) ? { background: C.primaryLight, color: C.primaryDeep } : { background: C.primaryDeep, color: "#fff" }}
+                          style={added(ex.id) ? { background: C.primaryLight, color: C.primaryDeep } : { background: C.volt, color: C.ink }}
                         >
                           {added(ex.id) ? <><Check size={15} /> En tu rutina</> : <><Plus size={15} /> Añadir a mi rutina</>}
                         </button>
