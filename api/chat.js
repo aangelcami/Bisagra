@@ -5,6 +5,11 @@
 //   ANTHROPIC_API_KEY       (obligatoria) tu clave de la consola de Anthropic
 //   BISAGRA_MODEL           (opcional)   por defecto "claude-haiku-5-5"; para más calidad: "claude-sonnet-5-5"
 //   BISAGRA_CHAT_DISABLED   (opcional)   pon "1" para apagar el chat sin tocar el código
+//   BISAGRA_MAX_PER_DAY     (opcional)   mensajes por persona y día (por defecto 60)
+//   BISAGRA_MAX_PER_HOUR    (opcional)   mensajes totales por hora y por instancia del servidor (por defecto 400)
+//
+// IMPORTANTE: el tope real de gasto se pone en la consola de Anthropic (Settings → Limits → spend limit).
+// Los límites de este archivo son una segunda barrera, no sustituyen a ese tope.
 
 export const config = { maxDuration: 30 };
 
@@ -13,20 +18,40 @@ const MAX_MESSAGES = 12;
 const MAX_CHARS = 1500;
 const MAX_OUTPUT_TOKENS = 700;
 
-// Límite sencillo por IP (en memoria; protege de abusos básicos, no sustituye al límite de gasto de la consola).
+// Límites sencillos en memoria (protegen de abusos básicos; en serverless cada instancia lleva su propia cuenta,
+// por eso el tope de gasto de la consola de Anthropic sigue siendo imprescindible).
 const hits = new Map();
+const dayHits = new Map();
+let hourStart = Date.now();
+let hourCount = 0;
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 20;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_PER_DAY = Number(process.env.BISAGRA_MAX_PER_DAY) || 60;
+const MAX_PER_HOUR = Number(process.env.BISAGRA_MAX_PER_HOUR) || 400;
+const MAX_BODY_BYTES = 20000;
+
 function limited(ip) {
   const now = Date.now();
+  if (now - hourStart > 60 * 60 * 1000) {
+    hourStart = now;
+    hourCount = 0;
+  }
+  if (hourCount >= MAX_PER_HOUR) return true;
   const arr = (hits.get(ip) || []).filter((t) => now - t < WINDOW_MS);
-  if (arr.length >= MAX_PER_WINDOW) {
+  const day = (dayHits.get(ip) || []).filter((t) => now - t < DAY_MS);
+  if (arr.length >= MAX_PER_WINDOW || day.length >= MAX_PER_DAY) {
     hits.set(ip, arr);
+    dayHits.set(ip, day);
     return true;
   }
   arr.push(now);
+  day.push(now);
   hits.set(ip, arr);
+  dayHits.set(ip, day);
+  hourCount++;
   if (hits.size > 5000) hits.clear();
+  if (dayHits.size > 5000) dayHits.clear();
   return false;
 }
 
@@ -84,20 +109,21 @@ export default async function handler(req, res) {
   // Solo se acepta desde la propia web (evita que otras páginas usen tu clave).
   const origin = req.headers.origin;
   const host = req.headers["x-forwarded-host"] || req.headers.host;
-  if (origin) {
-    try {
-      if (new URL(origin).host !== host) return res.status(403).json({ error: "forbidden_origin" });
-    } catch {
-      return res.status(403).json({ error: "forbidden_origin" });
-    }
+  if (!origin) return res.status(403).json({ error: "forbidden_origin" });
+  try {
+    if (new URL(origin).host !== host) return res.status(403).json({ error: "forbidden_origin" });
+  } catch {
+    return res.status(403).json({ error: "forbidden_origin" });
   }
+  if (Number(req.headers["content-length"]) > MAX_BODY_BYTES) return res.status(413).json({ error: "too_large" });
 
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key || process.env.BISAGRA_CHAT_DISABLED === "1") {
     return res.status(503).json({ error: "not_configured" });
   }
 
-  const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "?").split(",")[0].trim();
+  // En Vercel, x-real-ip lo pone la plataforma y no se puede falsificar desde el navegador.
+  const ip = String(req.headers["x-real-ip"] || req.headers["x-vercel-forwarded-for"] || req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "?").split(",")[0].trim();
   if (limited(ip)) return res.status(429).json({ error: "rate_limited" });
 
   let body = req.body;

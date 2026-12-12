@@ -53,3 +53,14 @@ Vigilante (diagnostica fallos), Revisor clínico (solo lee, revisa contenido mé
 ## Límite honesto
 
 Claude no se ejecuta solo entre conversaciones. Lo que corre solo son los workflows de GitHub y Dependabot. Para que Claude arregle o mejore algo, Ángel abre una sesión con este repositorio y pega el aviso del Vigilante o la rutina de `MAINTENANCE.md`.
+
+## Información legal
+- Textos en `src/Legal.jsx` (Privacidad, Aviso médico, Aviso legal); datos del titular en `src/legal.js` (nombre y correo, deben estar rellenos antes de compartir la web).
+- Si cambia lo que se envía al chat (`api/chat.js` → `buildContext`), añade analítica, anuncios, cuentas o cookies, actualiza la Política de privacidad en el mismo cambio y la fecha en `legal.js`.
+- Son textos orientativos redactados con ayuda de IA, no revisados por un abogado.
+
+## Publicación y seguridad
+- `PUBLICAR.md` lista los pasos manuales (tope de gasto de Anthropic, variables de Vercel, activar Analytics).
+- `api/chat.js`: exige cabecera Origin de la propia web, limita tamaño, mensajes por IP (10 min y día) y total por hora. El tope real de gasto está en la consola de Anthropic.
+- `vercel.json`: cabeceras de seguridad y `no-cache` para `sw.js`. Al cambiar archivos que se guardan en caché, sube el número de `CACHE` en `public/sw.js`.
+- `vite.config.js` sustituye `__SITE_URL__` en `index.html` (imagen para compartir `public/og.png`).

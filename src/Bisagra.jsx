@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo } from "react";
 import { Activity, TrendingUp, ListChecks, User, Flame, Plus, Trash2, CalendarDays, Info, Check, Camera, Share2, X, Quote, Trophy, Download, Upload, Minus, Sparkles, Printer, RefreshCw, ChevronRight } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import Chat from "./Chat";
+import LegalModal, { LEGAL_SECTIONS } from "./Legal";
+import { LEGAL } from "./legal.js";
 import Guide from "./Guide";
 import { STAGES, stageByKey, autoStage, weeksSince } from "./data/rehab";
 import { EXTRA_QUOTES, ATHLETES, TIPS, pickDaily } from "./data/stories";
@@ -320,6 +322,20 @@ export default function Bisagra() {
   const [saveState, setSaveState] = useState("idle");
   const [shareState, setShareState] = useState("idle");
   const [showOnboarding, setShowOnboarding] = useState(false);
+  // Información legal: se abre también con la dirección /#privacidad, /#aviso-medico o /#aviso-legal
+  const hashSection = () => {
+    const h = (typeof window !== "undefined" ? window.location.hash : "").replace("#", "");
+    return LEGAL_SECTIONS.some((x) => x.id === h) ? h : null;
+  };
+  const [legal, setLegal] = useState(hashSection);
+  function openLegal(id) {
+    setLegal(id);
+    try { window.history.replaceState(null, "", "#" + id); } catch {}
+  }
+  function closeLegal() {
+    setLegal(null);
+    try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch {}
+  }
   const [toastMsg, setToastMsg] = useState(null);
   const [storyShift, setStoryShift] = useState(0);
   const [ruView, setRuView] = useState("rutina");
@@ -1539,6 +1555,7 @@ ${rows.map((d) => { const e = entries[d]; return `<tr><td>${escapeHtml(d)}</td><
 
           {activeTab === "asistente" && (
             <Chat
+              onOpenLegal={openLegal}
               C={C}
               profile={profile}
               entries={entries}
@@ -1690,11 +1707,26 @@ ${rows.map((d) => { const e = entries[d]; return `<tr><td>${escapeHtml(d)}</td><
 
           <div className="flex items-start gap-2 mt-5 text-xs px-1" style={{ color: C.inkSoft }}>
             <Info size={14} className="mt-0.5 shrink-0" />
-            <p>Bisagra es una herramienta de seguimiento personal, no sustituye a tu equipo médico. Los ejercicios, rangos y tiempos de progresión deben ser indicados por tu traumatólogo y fisioterapeuta. Tus datos y fotos se guardan solo en este dispositivo. La única excepción es el chat con IA, si decides usarlo: tus mensajes (y, si lo permites, tu contexto) se envían para generar la respuesta; las fotos, nunca. Haz copias de seguridad desde Perfil con cierta frecuencia.</p>
+            <p>Bisagra es una herramienta de seguimiento personal, no sustituye a tu equipo médico. Los ejercicios, rangos y tiempos de progresión deben ser indicados por tu traumatólogo y fisioterapeuta. Tus datos y fotos se guardan solo en este dispositivo. La única excepción es el chat con IA, si decides usarlo: tus mensajes (y, si lo permites, tu contexto) se envían para generar la respuesta; las fotos, nunca. Haz copias de seguridad desde Perfil con cierta frecuencia.
+              {" "}
+              <button onClick={() => openLegal("privacidad")} className="underline font-semibold">Privacidad</button>
+              {" · "}
+              <button onClick={() => openLegal("aviso-medico")} className="underline font-semibold">Aviso médico</button>
+              {" · "}
+              <button onClick={() => openLegal("aviso-legal")} className="underline font-semibold">Aviso legal</button>
+              {LEGAL.email && (
+                <>
+                  {" · "}
+                  <a href={`mailto:${LEGAL.email}?subject=${encodeURIComponent("Bisagra: comentarios")}`} className="underline font-semibold">Contacto</a>
+                </>
+              )}
+            </p>
           </div>
         </div>
         </div>
       </div>
+
+      {legal && <LegalModal C={C} section={legal} onSection={openLegal} onClose={closeLegal} />}
 
       {/* ---------- Toast ---------- */}
       {toastMsg && (
@@ -1727,6 +1759,11 @@ ${rows.map((d) => { const e = entries[d]; return `<tr><td>${escapeHtml(d)}</td><
                 </div>
               ))}
             </div>
+            <p className="text-xs mb-3" style={{ color: C.inkSoft }}>
+              Bisagra no sustituye a tu equipo médico. Lee el{" "}
+              <button onClick={() => openLegal("aviso-medico")} className="underline font-semibold">aviso médico</button> y la{" "}
+              <button onClick={() => openLegal("privacidad")} className="underline font-semibold">política de privacidad</button>.
+            </p>
             <button onClick={dismissOnboarding} className="w-full rounded-xl py-3 text-sm font-semibold" style={{ background: C.volt, color: C.ink }}>
               Empezar
             </button>

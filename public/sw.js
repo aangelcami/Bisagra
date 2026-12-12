@@ -1,5 +1,5 @@
 // Service worker de Bisagra: guarda la app en caché para poder abrirla sin conexión.
-const CACHE = "bisagra-v2";
+const CACHE = "bisagra-v3";
 const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -20,6 +20,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // El chat y las estadísticas de Vercel nunca se guardan en caché.
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/_vercel/")) return;
 
   // Páginas: primero la red (para recibir versiones nuevas), con la caché como respaldo.
   if (req.mode === "navigate") {

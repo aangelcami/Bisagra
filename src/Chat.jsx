@@ -72,7 +72,7 @@ function errorText(status, code) {
   return "No he podido responder ahora mismo. Inténtalo de nuevo en un momento.";
 }
 
-export default function Chat({ C, profile, entries, exercises, stageLabel, injuryLabel, weeks, daysToSurgery }) {
+export default function Chat({ onOpenLegal, C, profile, entries, exercises, stageLabel, injuryLabel, weeks, daysToSurgery }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -212,6 +212,13 @@ export default function Chat({ C, profile, entries, exercises, stageLabel, injur
           <li>• La conversación se guarda solo en este dispositivo y puedes borrarla cuando quieras.</li>
           <li>• Es una ayuda orientativa: no diagnostica ni sustituye a tu cirujano ni a tu fisioterapeuta.</li>
         </ul>
+        {onOpenLegal && (
+          <p className="text-xs mb-3" style={{ color: C.inkSoft }}>
+            Más detalle en la{" "}
+            <button onClick={() => onOpenLegal("privacidad")} className="underline font-semibold">política de privacidad</button> y el{" "}
+            <button onClick={() => onOpenLegal("aviso-medico")} className="underline font-semibold">aviso médico</button>.
+          </p>
+        )}
         <button onClick={accept} className="w-full rounded-2xl py-3 font-semibold text-white" style={{ background: C.primaryDeep }}>
           Entiendo, activar el asistente
         </button>
