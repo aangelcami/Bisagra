@@ -531,7 +531,7 @@ export default function Bisagra() {
     const rows = Object.keys(entries).sort().reverse().slice(0, 30);
     const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Informe de seguimiento · Bisagra</title>
 <style>body{font-family:system-ui,Arial,sans-serif;color:#111111;margin:32px;max-width:820px}h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 8px}
-table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #DADBDD;padding:5px 7px;text-align:left;vertical-align:top}th{background:#E4F1FC}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #DADBDD;padding:5px 7px;text-align:left;vertical-align:top}th{background:#E8EAEC}
 p,li{font-size:13px}.muted{color:#595C60;font-size:12px}</style></head><body>
 <h1>Informe de seguimiento de rodilla</h1><p class="muted">Generado con Bisagra el ${escapeHtml(todayStr)}</p>
 <h2>Datos</h2><ul>
