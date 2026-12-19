@@ -1,0 +1,60 @@
+name: Vigilante
+
+# Cada 6 horas comprueba que la web responde. Si falla, abre un aviso («issue») en GitHub y te llega un correo;
+# cuando vuelve a funcionar, lo cierra solo.
+# Requisito: en GitHub → Settings → Secrets and variables → Actions → Variables, crea SITE_URL
+# con la dirección de tu web (por ejemplo https://bisagra.vercel.app, sin barra final).
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Comprobar la web
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "Falta la variable SITE_URL: no se comprueba nada."
+            exit 0
+          fi
+          problemas=""
+          home=$(curl -s -L --max-time 30 -o /tmp/home.html -w "%{http_code}" "$SITE_URL/" || echo 000)
+          [ "$home" = "200" ] || problemas="$problemas\n- La página principal responde $home (debería ser 200)."
+          grep -q "Bisagra" /tmp/home.html 2>/dev/null || problemas="$problemas\n- La página principal no contiene «Bisagra»."
+          man=$(curl -s -L --max-time 30 -o /dev/null -w "%{http_code}" "$SITE_URL/manifest.webmanifest" || echo 000)
+          [ "$man" = "200" ] || problemas="$problemas\n- manifest.webmanifest responde $man."
+          sw=$(curl -s -L --max-time 30 -o /dev/null -w "%{http_code}" "$SITE_URL/sw.js" || echo 000)
+          [ "$sw" = "200" ] || problemas="$problemas\n- sw.js responde $sw."
+          # El chat debe existir: un GET a /api/chat devuelve 405 cuando la función está viva.
+          api=$(curl -s -L --max-time 30 -o /dev/null -w "%{http_code}" "$SITE_URL/api/chat" || echo 000)
+          [ "$api" = "405" ] || problemas="$problemas\n- /api/chat responde $api (se esperaba 405: función viva)."
+
+          gh label create vigilante --color D96B62 --description "Aviso automático del vigilante" --force >/dev/null 2>&1 || true
+          abierto=$(gh issue list --label vigilante --state open --json number --jq '.[0].number' 2>/dev/null || echo "")
+
+          if [ -n "$problemas" ]; then
+            cuerpo=$(printf "El vigilante ha detectado problemas en %s:\n%b\n\nRevisa el último despliegue en Vercel y los registros de la función." "$SITE_URL" "$problemas")
+            if [ -z "$abierto" ]; then
+              gh issue create --title "La web tiene problemas" --label vigilante --body "$cuerpo"
+            else
+              gh issue comment "$abierto" --body "$cuerpo"
+            fi
+            exit 1
+          else
+            echo "Todo correcto."
+            if [ -n "$abierto" ]; then
+              gh issue comment "$abierto" --body "La web vuelve a responder con normalidad. Cierro el aviso."
+              gh issue close "$abierto"
+            fi
+          fi

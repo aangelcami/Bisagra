@@ -1,0 +1,28 @@
+name: Algo no funciona
+description: Cuéntanos qué ha fallado
+labels: ["fallo"]
+body:
+  - type: textarea
+    id: que
+    attributes:
+      label: ¿Qué ha pasado?
+      description: Qué esperabas y qué ocurrió en realidad.
+    validations:
+      required: true
+  - type: dropdown
+    id: donde
+    attributes:
+      label: ¿Dónde lo usas?
+      options:
+        - Móvil (instalada como app)
+        - Móvil (navegador)
+        - Ordenador
+    validations:
+      required: true
+  - type: input
+    id: navegador
+    attributes:
+      label: Navegador y versión (si lo sabes)
+  - type: markdown
+    attributes:
+      value: "No pegues datos médicos ni fotos aquí: este espacio puede ser público."
