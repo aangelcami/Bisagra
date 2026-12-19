@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Activity, TrendingUp, ListChecks, User, Flame, Plus, Trash2, CalendarDays, Info, Check, Camera, Share2, X, Quote, Trophy, Download, Upload, Minus, Sparkles, Printer, RefreshCw, ChevronRight } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import Chat from "./Chat";
 import LegalModal, { LEGAL_SECTIONS } from "./Legal";
 import { LEGAL } from "./legal.js";
+import { InAppBanner, IosInstallTip, BackupReminder, DemoBanner, buildDemo } from "./Extras";
 import Guide from "./Guide";
 import { STAGES, stageByKey, autoStage, weeksSince } from "./data/rehab";
 import { EXTRA_QUOTES, ATHLETES, TIPS, pickDaily } from "./data/stories";
@@ -360,6 +361,11 @@ export default function Bisagra() {
   const [sliderPos, setSliderPos] = useState(50);
 
   const [exportState, setExportState] = useState("idle");
+  // Modo ejemplo: datos inventados solo en memoria; nunca se guardan (demoRef evita escrituras).
+  const [demo, setDemo] = useState(false);
+  const demoRef = useRef(false);
+  // Copia de seguridad: fecha de la última copia y hasta cuándo se pospone el recordatorio.
+  const [backupInfo, setBackupInfo] = useState({ last: "", snooze: "" });
   const [importPreview, setImportPreview] = useState(null);
   const [importState, setImportState] = useState("idle");
 
@@ -403,6 +409,11 @@ export default function Bisagra() {
         if (todayPhoto?.value) setPhotos((prev) => ({ ...prev, [todayStr]: todayPhoto.value }));
       } catch (e) {}
       try {
+        const lb = await window.storage.get("bisagra-lastBackup", false);
+        const sn = await window.storage.get("bisagra-backupSnooze", false);
+        setBackupInfo({ last: lb?.value || "", snooze: sn?.value || "" });
+      } catch (e) {}
+      try {
         const ob = await window.storage.get("bisagra-onboarded", false);
         setShowOnboarding(ob?.value !== "true");
       } catch (e) {
@@ -436,6 +447,42 @@ export default function Bisagra() {
     setShowOnboarding(false);
     try {
       await window.storage.set("bisagra-onboarded", "true", false);
+    } catch (e) {}
+  }
+
+  function startDemo() {
+    const d = buildDemo(todayStr, SUGGESTED_EXERCISES.acl);
+    demoRef.current = true;
+    setDemo(true);
+    setProfile({ ...DEFAULT_PROFILE, ...d.profile });
+    setExercises(d.exercises);
+    setEntries(d.entries);
+    const t = d.entries[todayStr];
+    if (t) setDraft({ flexion: t.flexion, pain: t.pain, swelling: t.swelling, exercisesDone: t.exercisesDone, notes: t.notes });
+    setPhotos({});
+    setActiveTab("hoy");
+    setShowOnboarding(false); // no se marca como visto: al recargar, vuelve la bienvenida
+  }
+
+  async function exitDemo() {
+    demoRef.current = false;
+    setDemo(false);
+    setProfile(DEFAULT_PROFILE);
+    setExercises([]);
+    setEntries({});
+    setDraft({ flexion: "", pain: 3, swelling: "Leve", exercisesDone: [], notes: "" });
+    setPhotos({});
+    setActiveTab("hoy");
+    try {
+      await window.storage.set("bisagra-onboarded", "true", false);
+    } catch (e) {}
+  }
+
+  async function snoozeBackup() {
+    const until = toDateStr(addDays(todayStr, 7));
+    setBackupInfo((b) => ({ ...b, snooze: until }));
+    try {
+      await window.storage.set("bisagra-backupSnooze", until, false);
     } catch (e) {}
   }
 
@@ -477,6 +524,11 @@ export default function Bisagra() {
   async function onPhotoSelected(e) {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (demoRef.current) {
+      setPhotoError("En el ejemplo no se guardan fotos. Pulsa «Empezar con mis datos» para usar la app de verdad.");
+      e.target.value = "";
+      return;
+    }
     setPhotoError("");
     setPhotoUploading(true);
     try {
@@ -491,6 +543,7 @@ export default function Bisagra() {
   }
 
   async function deletePhoto(date) {
+    if (demoRef.current) return;
     try {
       await window.storage.delete(`photo:${date}`, false);
     } catch (e) {}
@@ -504,6 +557,7 @@ export default function Bisagra() {
 
   async function persist(key, value, setter) {
     setter(value);
+    if (demoRef.current) return; // en el ejemplo no se guarda nada
     setSaveState("saving");
     try {
       await window.storage.set(key, JSON.stringify(value), false);
@@ -704,6 +758,10 @@ ${rows.map((d) => { const e = entries[d]; return `<tr><td>${escapeHtml(d)}</td><
   }
 
   async function exportData() {
+    if (demoRef.current) {
+      showToast("Esto es un ejemplo: no hay datos tuyos que exportar");
+      return;
+    }
     setExportState("preparing");
     try {
       const photosObj = await fetchAllPhotosFresh();
@@ -724,6 +782,10 @@ ${rows.map((d) => { const e = entries[d]; return `<tr><td>${escapeHtml(d)}</td><
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      setBackupInfo((b) => ({ ...b, last: todayStr }));
+      try {
+        await window.storage.set("bisagra-lastBackup", todayStr, false);
+      } catch (e) {}
     } catch (e) {}
     setExportState("idle");
   }
@@ -750,6 +812,11 @@ ${rows.map((d) => { const e = entries[d]; return `<tr><td>${escapeHtml(d)}</td><
   async function confirmImport() {
     const data = importPreview?.data;
     if (!data) return;
+    if (demoRef.current) {
+      setImportPreview(null);
+      showToast("Sal del ejemplo antes de restaurar una copia");
+      return;
+    }
     setImportState("importing");
     try {
       if (data.profile) await persist("bisagra-profile", { ...DEFAULT_PROFILE, ...data.profile }, setProfile);
@@ -875,6 +942,12 @@ ${rows.map((d) => { const e = entries[d]; return `<tr><td>${escapeHtml(d)}</td><
           </nav>
         </aside>
         <div className="desk-main">
+        {demo && <DemoBanner C={C} onExit={exitDemo} />}
+        <InAppBanner C={C} />
+        {activeTab === "hoy" && !demo && !showOnboarding && <IosInstallTip C={C} />}
+        {activeTab === "hoy" && !demo && !showOnboarding && Object.keys(entries).length >= 7 && (!backupInfo.last || daysBetween(backupInfo.last, todayStr) >= 14) && (!backupInfo.snooze || todayStr > backupInfo.snooze) && (
+          <BackupReminder C={C} onExport={exportData} onSnooze={snoozeBackup} busy={exportState === "preparing"} />
+        )}
         {/* ---------- Header ---------- */}
         <div className="flex items-start justify-between mb-1">
           <div className="desk-hide">
@@ -1767,6 +1840,11 @@ ${rows.map((d) => { const e = entries[d]; return `<tr><td>${escapeHtml(d)}</td><
             <button onClick={dismissOnboarding} className="w-full rounded-xl py-3 text-sm font-semibold" style={{ background: C.volt, color: C.ink }}>
               Empezar
             </button>
+            {Object.keys(entries).length === 0 && (
+              <button onClick={startDemo} className="w-full rounded-xl py-3 text-sm font-semibold mt-2" style={{ border: `1.5px solid ${C.ink}`, color: C.ink }}>
+                Ver un ejemplo primero
+              </button>
+            )}
           </div>
         </div>
       )}
