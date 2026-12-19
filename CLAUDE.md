@@ -64,3 +64,7 @@ Claude no se ejecuta solo entre conversaciones. Lo que corre solo son los workfl
 - `api/chat.js`: exige cabecera Origin de la propia web, limita tamaño, mensajes por IP (10 min y día) y total por hora. El tope real de gasto está en la consola de Anthropic.
 - `vercel.json`: cabeceras de seguridad y `no-cache` para `sw.js`. Al cambiar archivos que se guardan en caché, sube el número de `CACHE` en `public/sw.js`.
 - `vite.config.js` sustituye `__SITE_URL__` en `index.html` (imagen para compartir `public/og.png`).
+
+## Avisos y modo ejemplo
+- `src/Extras.jsx`: aviso de navegador interno (TikTok/Instagram…), consejo de instalación en iPhone, recordatorio de copia de seguridad y datos de ejemplo.
+- El modo ejemplo vive solo en memoria (`demoRef` bloquea `persist`, fotos, exportar e importar). Si añades una nueva escritura en `window.storage`, protégela también con `demoRef.current`.
