@@ -6,7 +6,7 @@
 //
 // Si los dejas vacíos, la web mostrará un aviso de "pendiente de completar".
 export const LEGAL = {
-  owner: "",
-  email: "",
+  owner: "Ángel Camiña Flores",
+  email: "angel.camina.flores@gmail.com",
   updated: "12 de diciembre de 2026",
 };
