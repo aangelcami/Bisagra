@@ -1,0 +1,26 @@
+name: Constructor
+
+# Se ejecuta en cada cambio. Si algo se rompe, GitHub te avisa y Vercel no publica nada roto
+# (en la rama principal) sin que lo sepas.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund
+      - name: Comprobar el contenido (ejercicios, historias, frases)
+        run: npm run check
+      - name: Comprobar la sintaxis del chat
+        run: node --check api/chat.js
+      - name: Compilar la web
+        run: npm run build

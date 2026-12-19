@@ -1,0 +1,18 @@
+# El «mecánico»: cada lunes propone actualizar las librerías (seguridad y mejoras).
+# Cada propuesta llega como un cambio que se compila solo y tiene vista previa en Vercel:
+# tú solo decides si lo aceptas.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      menores-y-parches:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly

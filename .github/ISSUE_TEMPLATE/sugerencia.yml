@@ -1,0 +1,17 @@
+name: Idea o sugerencia
+description: Propón una mejora
+labels: ["sugerencia"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: ¿Qué te gustaría que hiciera Bisagra?
+    validations:
+      required: true
+  - type: textarea
+    id: para
+    attributes:
+      label: ¿Para qué te serviría?
+  - type: markdown
+    attributes:
+      value: "No pegues datos médicos ni fotos aquí: este espacio puede ser público."
