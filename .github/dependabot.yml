@@ -9,6 +9,10 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # Los saltos de versión grandes (React 19, Vite 8, Tailwind 4…) rompen la app y se hacen a mano, de uno en uno.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       menores-y-parches:
         update-types: [minor, patch]
